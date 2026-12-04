@@ -1,13 +1,11 @@
-<p align="center"><img src="./assets/hero.svg?v=2026-12-05-ascii3" width="100%" alt="Veer Rathod — Computer Science student, full-stack builder, and workflow automator" /></p>
-
-<!-- contribution-chart:start -->
-<p align="center"><a href="https://github.com/veerrathod-hue"><img src="./assets/heatmap.svg?v=2026-12-04" width="100%" alt="veerrathod-hue's animated GitHub contribution calendar" /></a></p>
-<!-- contribution-chart:end -->
-
-<p align="center"><img src="./assets/activity.svg?v=2026-12-05" width="100%" alt="MyHomeSalon work across its management portal, n8n workflows, and Plivo call masking" /></p>
-
-<p align="center"><img src="./assets/highlights.svg?v=2026-12-05" width="100%" alt="Build: MyHomeSalon operations. Win: SIH internal hackathon with my team. Community: ACM council representative." /></p>
-
-<p align="center"><img src="./assets/projects-grid.svg?v=2026-12-05" width="100%" alt="Selected work: MyHomeSalon, InternYojna, and DSA Journey" /></p>
-
-<p align="center"><a href="https://app.myhomesalon.in/">MyHomeSalon</a> &nbsp;/&nbsp; <a href="https://github.com/veerrathod-hue/Innov8her-hims">InternYojna</a> &nbsp;/&nbsp; <a href="https://github.com/veerrathod-hue/dsa-journey">DSA Journey</a> &nbsp;/&nbsp; <a href="https://github.com/veerrathod-hue/veer-portfolio">Portfolio</a></p>
+<div align="center">
+<img src="./assets/hero.svg?v=profile-v4" width="100%" alt="Veer Rathod — computer science student and product builder" /><br>
+<a href="https://github.com/veerrathod-hue"><img src="./assets/heatmap.svg?v=2026-12-04" width="100%" alt="Veer’s daily GitHub contributions" /></a><br>
+<img src="./assets/activity.svg?v=2026-12-04" width="100%" alt="GitHub contribution totals across all repositories, with MyHomeSalon marked as Veer’s current focus" /><br>
+<a href="https://app.myhomesalon.in/"><img src="./assets/myhomesalon.svg?v=profile-v4" width="100%" alt="Where product meets operations: the MyHomeSalon portal, n8n WhatsApp workflows, and Plivo call masking" /></a><br>
+<a href="https://app.myhomesalon.in/"><img src="./assets/build.svg?v=profile-v4" width="33.333%" alt="Build: MyHomeSalon management portal and automations" /></a><a href="https://github.com/veerrathod-hue/Innov8her-hims"><img src="./assets/brand.svg?v=profile-v4" width="33.333%" alt="Team win: SIH internal hackathon with InternYojna" /></a><a href="https://github.com/veerrathod-hue"><img src="./assets/learn.svg?v=profile-v4" width="33.333%" alt="Community: ACM council representative" /></a><br>
+<img src="./assets/title-building-dark.svg?v=profile-v4" width="100%" alt="What I’m building" /><br>
+<a href="https://app.myhomesalon.in/"><img src="./assets/repo-myhomesalon.svg?v=profile-v4" width="33.333%" alt="MyHomeSalon" /></a><a href="https://github.com/veerrathod-hue/Innov8her-hims"><img src="./assets/repo-internyojna.svg?v=profile-v4" width="33.333%" alt="InternYojna" /></a><a href="https://github.com/veerrathod-hue/dsa-journey"><img src="./assets/repo-dsa-journey.svg?v=profile-v4" width="33.333%" alt="DSA Journey" /></a>
+<br>
+<a href="https://github.com/veerrathod-hue/veer-portfolio">portfolio</a> &nbsp;/&nbsp; <a href="https://github.com/veerrathod-hue/Innov8her-hims">InternYojna</a> &nbsp;/&nbsp; <a href="https://github.com/veerrathod-hue/dsa-journey">DSA Journey</a>
+</div>
