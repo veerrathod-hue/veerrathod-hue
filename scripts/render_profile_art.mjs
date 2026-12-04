@@ -121,14 +121,19 @@ function contributionStats(days) {
   }
 
   const end = last;
-  const monthStart = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - 11, 1));
+  const monthStart = new Date(Date.UTC(cutoff.getUTCFullYear(), cutoff.getUTCMonth(), 1));
+  const monthCount = (end.getUTCFullYear() - monthStart.getUTCFullYear()) * 12
+    + end.getUTCMonth() - monthStart.getUTCMonth() + 1;
   const months = [];
-  for (let i = 0; i < 12; i += 1) {
+  for (let i = 0; i < monthCount; i += 1) {
     const date = new Date(Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth() + i, 1));
     const key = `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
+    const monthLabel = i === 0 || i === monthCount - 1
+      ? `${new Intl.DateTimeFormat("en", { month: "short", timeZone: "UTC" }).format(date)} ’${String(date.getUTCFullYear()).slice(-2)}`
+      : new Intl.DateTimeFormat("en", { month: "short", timeZone: "UTC" }).format(date);
     months.push({
       key,
-      label: new Intl.DateTimeFormat("en", { month: "short", timeZone: "UTC" }).format(date),
+      label: monthLabel,
       total: year.filter((day) => day.date.startsWith(key)).reduce((sum, day) => sum + day.count, 0),
     });
   }
@@ -254,7 +259,7 @@ ${cells.join("")}
 
 function renderActivity(stats) {
   const peak = Math.max(1, ...stats.months.map((month) => month.total));
-  const baseline = 286, maxHeight = 102, barWidth = 38, step = 49, startX = 40;
+  const baseline = 286, maxHeight = 102, barWidth = 32, step = 45, startX = 40;
   const peakIndex = stats.months.reduce((best, month, i, all) => month.total > all[best].total ? i : best, 0);
   const bars = stats.months.map((month, i) => {
     const h = month.total ? Math.max(8, maxHeight * month.total / peak) : 7;
@@ -264,14 +269,14 @@ function renderActivity(stats) {
     const delay = 1.1 + i * 0.055;
     const peakLabel = i === peakIndex && month.total > 0
       ? `<text class="f" x="${x + barWidth / 2}" y="${y - 10}" text-anchor="middle" font-family="'Geist Mono',monospace" font-size="12" fill="${COLORS.blue}" style="animation-delay:${(delay + .25).toFixed(2)}s">${month.total.toLocaleString("en-US")}</text>` : "";
-    return `<rect class="bar" x="${x}" y="${y.toFixed(1)}" width="${barWidth}" height="${h.toFixed(1)}" rx="4" fill="${color}" style="animation-delay:${delay.toFixed(2)}s"><title>${month.label}: ${month.total.toLocaleString("en-US")} contributions</title></rect>${peakLabel}<text class="f" x="${x + barWidth / 2}" y="313" text-anchor="middle" font-family="'Geist Mono',monospace" font-size="11" fill="${COLORS.muted}" style="animation-delay:${(delay + .3).toFixed(2)}s">${month.label}</text>`;
+    return `<rect class="bar" x="${x}" y="${y.toFixed(1)}" width="${barWidth}" height="${h.toFixed(1)}" rx="4" fill="${color}" style="animation-delay:${delay.toFixed(2)}s"><title>${month.label}: ${month.total.toLocaleString("en-US")} contributions</title></rect>${peakLabel}<text class="f" x="${x + barWidth / 2}" y="313" text-anchor="middle" font-family="'Geist Mono',monospace" font-size="9" fill="${COLORS.muted}" style="animation-delay:${(delay + .3).toFixed(2)}s">${month.label}</text>`;
   }).join("");
 
   const currentNote = stats.current === stats.longest
     ? "current streak · tied for longest"
     : `current streak · longest ${stats.longest} days`;
   const statRows = [
-    { big: `${stats.current} <tspan font-style="italic">days</tspan>`, small: currentNote, y: 104 },
+    { big: `${stats.current} <tspan font-style="italic">${stats.current === 1 ? "day" : "days"}</tspan>`, small: currentNote, y: 104 },
     { big: `${stats.activeDays}<tspan fill="#8e8e93"> / ${stats.days.length}</tspan>`, small: "days with a contribution", y: 196 },
     { big: stats.bestDay.count.toLocaleString("en-US"), small: "on the busiest day", y: 288 },
   ];
@@ -282,7 +287,7 @@ function renderActivity(stats) {
 <text class="f" x="40" y="58" font-family="'Geist Mono',monospace" font-size="12" letter-spacing="1" fill="${COLORS.muted}" style="animation-delay:.12s">THE LAST 12 MONTHS ON GITHUB</text>
 <text class="f" x="840" y="58" text-anchor="end" font-family="'Geist Mono',monospace" font-size="11" letter-spacing=".5" fill="url(#activityShimmer)" style="animation-delay:.24s">MYHOMESALON · CURRENT FOCUS</text>
 ${countUp(stats.total, 38, 114)}
-<text class="f" x="40" y="140" font-family="Geist,sans-serif" font-size="13" fill="${COLORS.muted}" style="animation-delay:.38s">Monthly profile totals across public repositories, including MyHomeSalon work.</text>
+<text class="f" x="40" y="140" font-family="Geist,sans-serif" font-size="13" fill="${COLORS.muted}" style="animation-delay:.38s">Monthly public totals across all repositories, including MyHomeSalon work.</text>
 ${bars}${side}`;
   save("activity.svg", svgDoc({ height: 340, fonts: ["serif", "serifItalic", "sans", "mono"], defs, body, title: "The last 12 months on GitHub", description: `${stats.total.toLocaleString("en-US")} public GitHub contributions across all repositories in the last year. MyHomeSalon is Veer’s current focus. The chart also shows active days, streaks, and busiest day.` }));
 }
@@ -364,15 +369,15 @@ function renderProjects() {
 }
 
 function readmeMarkup(date, projects) {
-  const daily = `?v=${date}`;
+  const daily = `?v=${date}-profile-v6`;
   return `<div align="center">
-<img src="./assets/hero.svg?v=profile-v5" width="100%" alt="Veer Rathod — computer science student and product builder" /><br>
+<img src="./assets/hero.svg?v=profile-v6" width="100%" alt="Veer Rathod — computer science student and product builder" /><br>
 <a href="https://github.com/${USERNAME}"><img src="./assets/heatmap.svg${daily}" width="100%" alt="Veer’s daily GitHub contributions" /></a><br>
 <img src="./assets/activity.svg${daily}" width="100%" alt="GitHub contribution totals across all repositories, with MyHomeSalon marked as Veer’s current focus" /><br>
-<a href="https://app.myhomesalon.in/"><img src="./assets/myhomesalon.svg?v=profile-v5" width="100%" alt="Where product meets operations: the MyHomeSalon portal, n8n WhatsApp workflows, and Plivo call masking" /></a><br>
-<a href="https://app.myhomesalon.in/"><img src="./assets/build.svg?v=profile-v5" width="33.333%" alt="Build: MyHomeSalon management portal and automations" /></a><a href="https://github.com/veerrathod-hue/Innov8her-hims"><img src="./assets/brand.svg?v=profile-v5" width="33.333%" alt="Team win: SIH internal hackathon with InternYojna" /></a><a href="https://github.com/veerrathod-hue"><img src="./assets/learn.svg?v=profile-v5" width="33.333%" alt="Community: ACM council representative" /></a><br>
-<img src="./assets/title-building-dark.svg?v=profile-v5" width="100%" alt="What I’m building" /><br>
-${projects.map((project, index) => `<a href="${project.href}"><img src="./assets/${["repo-myhomesalon.svg", "repo-internyojna.svg", "repo-dsa-journey.svg"][index]}?v=profile-v5" width="33.333%" alt="${esc(["MyHomeSalon", "InternYojna", "DSA Journey"][index])}" /></a>`).join("")}
+<a href="https://app.myhomesalon.in/"><img src="./assets/myhomesalon.svg?v=profile-v6" width="100%" alt="Where product meets operations: the MyHomeSalon portal, n8n WhatsApp workflows, and Plivo call masking" /></a><br>
+<a href="https://app.myhomesalon.in/"><img src="./assets/build.svg?v=profile-v6" width="33.333%" alt="Build: MyHomeSalon management portal and automations" /></a><a href="https://github.com/veerrathod-hue/Innov8her-hims"><img src="./assets/brand.svg?v=profile-v6" width="33.333%" alt="Team win: SIH internal hackathon with InternYojna" /></a><a href="https://github.com/veerrathod-hue"><img src="./assets/learn.svg?v=profile-v6" width="33.333%" alt="Community: ACM council representative" /></a><br>
+<img src="./assets/title-building-dark.svg?v=profile-v6" width="100%" alt="What I’m building" /><br>
+${projects.map((project, index) => `<a href="${project.href}"><img src="./assets/${["repo-myhomesalon.svg", "repo-internyojna.svg", "repo-dsa-journey.svg"][index]}?v=profile-v6" width="33.333%" alt="${esc(["MyHomeSalon", "InternYojna", "DSA Journey"][index])}" /></a>`).join("")}
 <br>
 <a href="https://github.com/veerrathod-hue/veer-portfolio">portfolio</a> &nbsp;/&nbsp; <a href="https://github.com/veerrathod-hue/Innov8her-hims">InternYojna</a> &nbsp;/&nbsp; <a href="https://github.com/veerrathod-hue/dsa-journey">DSA Journey</a>
 </div>
