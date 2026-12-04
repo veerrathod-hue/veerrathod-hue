@@ -2,13 +2,13 @@
 <title id="title">MyHomeSalon: product and operations work</title>
 <desc id="desc">Work on the salon management portal, n8n workflows for beautician approval and customer messages, and Plivo call masking.</desc>
 <style>
-@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes rise{from{opacity:0;filter:blur(5px);transform:translateY(14px)}to{opacity:1;filter:blur(0);transform:translateY(0)}}
 @keyframes draw{from{stroke-dashoffset:430}to{stroke-dashoffset:0}}
 @keyframes pulse{0%,100%{opacity:.46}50%{opacity:1}}
-.enter{opacity:0;animation:rise .7s cubic-bezier(.2,.7,.2,1) both}
+.enter{opacity:0;animation:rise .78s cubic-bezier(.2,.7,.2,1) both}
 .rule{stroke-dasharray:430;animation:draw .9s ease-out both}
 .dot{animation:pulse 2.1s ease-in-out infinite}
-@media(prefers-reduced-motion:reduce){.enter{opacity:1;animation:none}.rule{stroke-dashoffset:0;animation:none}.dot{animation:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.enter{opacity:1;animation:none;filter:none}.rule{stroke-dashoffset:0;animation:none}.dot{animation:none;opacity:1}}
 </style>
 <rect width="1200" height="360" fill="#20262c"/><rect x="40" y="12" width="1120" height="336" rx="20" fill="#f3f3f1"/>
 <text class="enter" x="84" y="66" fill="#777982" font-family="Consolas,'Liberation Mono',monospace" font-size="14" letter-spacing="1.8" style="animation-delay:.1s">MYHOMESALON · PRODUCT WORK</text>
@@ -29,4 +29,3 @@
 <text class="enter" x="678" y="277" fill="#777982" font-family="Consolas,'Liberation Mono',monospace" font-size="13" letter-spacing="1.4" style="animation-delay:.82s">03 / PLIVO CALL MASKING</text>
 <text class="enter" x="658" y="309" fill="#171717" font-family="Arial,Helvetica,sans-serif" font-size="21" font-weight="700" style="animation-delay:.92s">Masked calls help protect customer numbers</text>
 </svg>
-

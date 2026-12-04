@@ -2,11 +2,11 @@
 <title id="title">What I’m building</title>
 <desc id="desc">Three projects: MyHomeSalon, InternYojna, and a C++ Data Structures and Algorithms learning journal.</desc>
 <style>
-@keyframes rise{from{opacity:0;transform:translateY(19px)}to{opacity:1;transform:translateY(0)}}
+@keyframes rise{from{opacity:0;filter:blur(5px);transform:translateY(16px)}to{opacity:1;filter:blur(0);transform:translateY(0)}}
 @keyframes iconPulse{0%,100%{transform:scale(1);opacity:.8}50%{transform:scale(1.14);opacity:1}}
-.reveal{opacity:0;animation:rise .72s cubic-bezier(.2,.7,.2,1) both}
+.reveal{opacity:0;animation:rise .82s cubic-bezier(.2,.7,.2,1) both}
 .icon{transform-box:fill-box;transform-origin:center;animation:iconPulse 2.2s ease-in-out infinite}
-@media(prefers-reduced-motion:reduce){.reveal{opacity:1;animation:none}.icon{animation:none}}
+@media(prefers-reduced-motion:reduce){.reveal{opacity:1;animation:none;filter:none}.icon{animation:none}}
 </style>
 <rect width="1200" height="350" fill="#20262c"/>
 <rect x="40" y="10" width="1120" height="92" rx="20" fill="#f3f3f1"/>
@@ -44,5 +44,3 @@
 <text x="834" y="300" fill="#777982" font-family="Consolas,'Liberation Mono',monospace" font-size="12">C++ · DSA · LEARNING IN PUBLIC</text>
 </g>
 </svg>
-
-

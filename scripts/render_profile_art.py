@@ -92,7 +92,7 @@ def render_calendar(days: dict[date, int]) -> str:
 <title id="title">Veer's GitHub contributions</title><desc id="desc">Contribution calendar rendered from the public GitHub profile for {USERNAME}.</desc>
 <style>@keyframes pop{{0%{{opacity:0;transform:scale(.35)}}65%{{opacity:1;transform:scale(1.12)}}100%{{opacity:1;transform:scale(1)}}}}.day{{opacity:0;transform-box:fill-box;transform-origin:center;animation:pop .34s cubic-bezier(.2,.8,.2,1) both}}@media(prefers-reduced-motion:reduce){{.day{{opacity:1;animation:none;transform:none}}}}</style>
 <rect width="1200" height="380" fill="#20262c"/><rect x="40" y="8" width="1120" height="364" rx="20" fill="#f3f3f1"/>
-<text x="92" y="76" fill="#151515" font-family="Georgia,serif" font-size="48">Every day,</text><text x="299" y="76" fill="#3159ff" font-family="Georgia,serif" font-size="48" font-style="italic">in blue</text>
+<text x="92" y="76" fill="#151515" font-family="Georgia,serif" font-size="48">Every day,</text><text x="332" y="76" fill="#3159ff" font-family="Georgia,serif" font-size="48" font-style="italic">in blue</text>
 <text x="1098" y="66" text-anchor="end" fill="#777982" font-family="Consolas,monospace" font-size="14" letter-spacing="2">REFRESHED DAILY</text>
 {weekday_labels}{''.join(month_labels)}{''.join(cells)}{legend}
 <text x="894" y="355" text-anchor="end" fill="#777982" font-family="Consolas,monospace" font-size="13">less</text><text x="1030" y="355" fill="#777982" font-family="Consolas,monospace" font-size="13">more</text>
