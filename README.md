@@ -1,4 +1,4 @@
-<p align="center"><img src="./assets/hero.svg?v=2026-12-05" width="100%" alt="Veer Rathod — Computer Science student, full-stack builder, and workflow automator" /></p>
+<p align="center"><img src="./assets/hero.svg?v=2026-12-05-ascii" width="100%" alt="Veer Rathod — Computer Science student, full-stack builder, and workflow automator" /></p>
 
 <!-- contribution-chart:start -->
 <p align="center"><a href="https://github.com/veerrathod-hue"><img src="./assets/heatmap.svg?v=2026-12-04" width="100%" alt="veerrathod-hue's animated GitHub contribution calendar" /></a></p>
