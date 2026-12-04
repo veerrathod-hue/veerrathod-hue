@@ -95,41 +95,53 @@ function renderAsciiAvatar() {
   const aspect = cropWidth / cropHeight;
   const textLength = Math.round(aspect * rowCount * rowAdvance);
   const columns = Math.round(textLength / (fontSize * 0.6));
-  const ramp = " .,:;irsXA253hMHGS#9B&@";
+  const ramp = "@%#*+=-:. ";
   const lines = [];
+  const colors = [];
 
   for (let row = 0; row < rowCount; row += 1) {
     const y0 = minY + Math.floor(row * cropHeight / rowCount);
     const y1 = minY + Math.max(Math.floor((row + 1) * cropHeight / rowCount), Math.floor(row * cropHeight / rowCount) + 1);
     let line = "";
+    const rowColors = [];
     for (let col = 0; col < columns; col += 1) {
       const x0 = minX + Math.floor(col * cropWidth / columns);
       const x1 = minX + Math.max(Math.floor((col + 1) * cropWidth / columns), Math.floor(col * cropWidth / columns) + 1);
-      let alphaTotal = 0, luminanceTotal = 0, sampleCount = 0;
+      let alphaTotal = 0, redTotal = 0, greenTotal = 0, blueTotal = 0, luminanceTotal = 0, sampleCount = 0;
       for (let y = y0; y < Math.min(y1, maxY + 1); y += 1) {
         for (let x = x0; x < Math.min(x1, maxX + 1); x += 1) {
           const index = (y * width + x) * 4;
           const alpha = pixels[index + 3] / 255;
           const luminance = 0.2126 * pixels[index] + 0.7152 * pixels[index + 1] + 0.0722 * pixels[index + 2];
           alphaTotal += alpha;
+          redTotal += pixels[index] * alpha;
+          greenTotal += pixels[index + 1] * alpha;
+          blueTotal += pixels[index + 2] * alpha;
           luminanceTotal += luminance * alpha;
           sampleCount += 1;
         }
       }
       const coverage = sampleCount ? alphaTotal / sampleCount : 0;
-      if (coverage < 0.035) line += " ";
+      if (!alphaTotal || coverage < 0.035) {
+        line += " ";
+        rowColors.push(COLORS.paper);
+      }
       else {
         const luminance = luminanceTotal / alphaTotal;
-        const ink = coverage * (0.24 + 0.76 * (1 - luminance / 255));
-        const index = Math.min(ramp.length - 1, Math.round(ink * (ramp.length - 1)));
+        const ink = coverage * (0.2 + 0.8 * (1 - luminance / 255));
+        const index = Math.min(ramp.length - 1, Math.round((1 - ink) * (ramp.length - 1)));
         line += ramp[index];
+        const quantize = (channel) => Math.max(0, Math.min(255, Math.round(Math.round(channel / alphaTotal * 0.82 / 51) * 51)));
+        const red = quantize(redTotal), green = quantize(greenTotal), blue = quantize(blueTotal);
+        rowColors.push(luminance > 245 ? "#c6c6c3" : `#${[red, green, blue].map((value) => value.toString(16).padStart(2, "0")).join("")}`);
       }
     }
     lines.push(line);
+    colors.push(rowColors);
   }
 
   writeFileSync(join(ASSETS, "avatar-ascii.txt"), `${lines.join("\n")}\n`, "utf8");
-  return { lines, textLength, rowAdvance, fontSize };
+  return { lines, colors, textLength, rowAdvance, fontSize };
 }
 
 function attr(tag, name) {
@@ -293,7 +305,22 @@ function renderHero() {
   const avatar = renderAsciiAvatar();
   const avatarScale = .46;
   const avatarX = 690 - avatar.textLength * avatarScale / 2;
-  const portrait = avatar.lines.map((line, i) => `<text class="ascii-row" x="20" y="${(43.2 + i * avatar.rowAdvance).toFixed(2)}" fill="#111111" font-size="${avatar.fontSize}" textLength="${avatar.textLength}" lengthAdjust="spacing" xml:space="preserve" style="animation-delay:${(0.45 + i * 0.006).toFixed(3)}s">${esc(line)}</text>`).join("");
+  const portrait = avatar.lines.map((line, row) => {
+    let color = "";
+    let run = "";
+    const spans = [];
+    for (let column = 0; column < line.length; column += 1) {
+      const nextColor = avatar.colors[row][column];
+      if (color && nextColor !== color) {
+        spans.push(`<tspan fill="${color}">${esc(run)}</tspan>`);
+        run = "";
+      }
+      color = nextColor;
+      run += line[column];
+    }
+    if (run) spans.push(`<tspan fill="${color}">${esc(run)}</tspan>`);
+    return `<text class="ascii-row" x="20" y="${(43.2 + row * avatar.rowAdvance).toFixed(2)}" font-size="${avatar.fontSize}" textLength="${avatar.textLength}" lengthAdjust="spacing" xml:space="preserve" style="animation-delay:${(0.45 + row * 0.006).toFixed(3)}s">${spans.join("")}</text>`;
+  }).join("");
   const defs = shimmer("heroShimmer", COLORS.ink, COLORS.blue, "1.6s");
   const body = `
 <rect width="880" height="420" rx="14" fill="${COLORS.paper}"/>
@@ -459,15 +486,15 @@ function renderProjects() {
 }
 
 function readmeMarkup(date, projects) {
-  const daily = `?v=${date}-profile-v7`;
+  const daily = `?v=${date}-profile-v8`;
   return `<div align="center">
-<a href="https://github.com/${USERNAME}/veer-portfolio"><img src="./assets/hero.svg?v=profile-v7" width="100%" alt="Veer Rathod — computer science student and product builder" /></a><br>
+<a href="https://github.com/${USERNAME}/veer-portfolio"><img src="./assets/hero.svg?v=profile-v8" width="100%" alt="Veer Rathod — computer science student and product builder" /></a><br>
 <a href="https://github.com/${USERNAME}"><img src="./assets/heatmap.svg${daily}" width="100%" alt="Veer’s daily GitHub contributions" /></a><br>
 <a href="https://github.com/${USERNAME}?tab=overview"><img src="./assets/activity.svg${daily}" width="100%" alt="GitHub contribution totals across all repositories, with MyHomeSalon marked as Veer’s current focus" /></a><br>
-<a href="https://app.myhomesalon.in/"><img src="./assets/myhomesalon.svg?v=profile-v7" width="100%" alt="Where product meets operations: the MyHomeSalon portal, n8n WhatsApp workflows, and Plivo call masking" /></a><br>
-<a href="https://app.myhomesalon.in/"><img src="./assets/build.svg?v=profile-v7" width="33.333%" alt="Build: MyHomeSalon management portal and automations" /></a><a href="https://github.com/veerrathod-hue/Innov8her-hims"><img src="./assets/brand.svg?v=profile-v7" width="33.333%" alt="Team win: SIH internal hackathon with InternYojna" /></a><a href="https://in.linkedin.com/company/kjsce-acm-student-chapter"><img src="./assets/learn.svg?v=profile-v7" width="33.333%" alt="Community: ACM council representative" /></a><br>
-<img src="./assets/title-building-dark.svg?v=profile-v7" width="100%" alt="What I’m building" /><br>
-${projects.map((project, index) => `<a href="${project.href}"><img src="./assets/${["repo-myhomesalon.svg", "repo-internyojna.svg", "repo-dsa-journey.svg"][index]}?v=profile-v7" width="33.333%" alt="${esc(["MyHomeSalon", "InternYojna", "DSA Journey"][index])}" /></a>`).join("")}
+<a href="https://app.myhomesalon.in/"><img src="./assets/myhomesalon.svg?v=profile-v8" width="100%" alt="Where product meets operations: the MyHomeSalon portal, n8n WhatsApp workflows, and Plivo call masking" /></a><br>
+<a href="https://app.myhomesalon.in/"><img src="./assets/build.svg?v=profile-v8" width="33.333%" alt="Build: MyHomeSalon management portal and automations" /></a><a href="https://github.com/veerrathod-hue/Innov8her-hims"><img src="./assets/brand.svg?v=profile-v8" width="33.333%" alt="Team win: SIH internal hackathon with InternYojna" /></a><a href="https://in.linkedin.com/company/kjsce-acm-student-chapter"><img src="./assets/learn.svg?v=profile-v8" width="33.333%" alt="Community: ACM council representative" /></a><br>
+<img src="./assets/title-building-dark.svg?v=profile-v8" width="100%" alt="What I’m building" /><br>
+${projects.map((project, index) => `<a href="${project.href}"><img src="./assets/${["repo-myhomesalon.svg", "repo-internyojna.svg", "repo-dsa-journey.svg"][index]}?v=profile-v8" width="33.333%" alt="${esc(["MyHomeSalon", "InternYojna", "DSA Journey"][index])}" /></a>`).join("")}
 <br>
 <a href="https://github.com/veerrathod-hue/veer-portfolio">portfolio</a> &nbsp;/&nbsp; <a href="https://github.com/veerrathod-hue/Innov8her-hims">InternYojna</a> &nbsp;/&nbsp; <a href="https://github.com/veerrathod-hue/dsa-journey">DSA Journey</a>
 </div>
