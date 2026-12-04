@@ -366,13 +366,13 @@ function renderProjects() {
 function readmeMarkup(date, projects) {
   const daily = `?v=${date}`;
   return `<div align="center">
-<img src="./assets/hero.svg?v=profile-v4" width="100%" alt="Veer Rathod — computer science student and product builder" /><br>
+<img src="./assets/hero.svg?v=profile-v5" width="100%" alt="Veer Rathod — computer science student and product builder" /><br>
 <a href="https://github.com/${USERNAME}"><img src="./assets/heatmap.svg${daily}" width="100%" alt="Veer’s daily GitHub contributions" /></a><br>
 <img src="./assets/activity.svg${daily}" width="100%" alt="GitHub contribution totals across all repositories, with MyHomeSalon marked as Veer’s current focus" /><br>
-<a href="https://app.myhomesalon.in/"><img src="./assets/myhomesalon.svg?v=profile-v4" width="100%" alt="Where product meets operations: the MyHomeSalon portal, n8n WhatsApp workflows, and Plivo call masking" /></a><br>
-<a href="https://app.myhomesalon.in/"><img src="./assets/build.svg?v=profile-v4" width="33.333%" alt="Build: MyHomeSalon management portal and automations" /></a><a href="https://github.com/veerrathod-hue/Innov8her-hims"><img src="./assets/brand.svg?v=profile-v4" width="33.333%" alt="Team win: SIH internal hackathon with InternYojna" /></a><a href="https://github.com/veerrathod-hue"><img src="./assets/learn.svg?v=profile-v4" width="33.333%" alt="Community: ACM council representative" /></a><br>
-<img src="./assets/title-building-dark.svg?v=profile-v4" width="100%" alt="What I’m building" /><br>
-${projects.map((project, index) => `<a href="${project.href}"><img src="./assets/${["repo-myhomesalon.svg", "repo-internyojna.svg", "repo-dsa-journey.svg"][index]}?v=profile-v4" width="33.333%" alt="${esc(["MyHomeSalon", "InternYojna", "DSA Journey"][index])}" /></a>`).join("")}
+<a href="https://app.myhomesalon.in/"><img src="./assets/myhomesalon.svg?v=profile-v5" width="100%" alt="Where product meets operations: the MyHomeSalon portal, n8n WhatsApp workflows, and Plivo call masking" /></a><br>
+<a href="https://app.myhomesalon.in/"><img src="./assets/build.svg?v=profile-v5" width="33.333%" alt="Build: MyHomeSalon management portal and automations" /></a><a href="https://github.com/veerrathod-hue/Innov8her-hims"><img src="./assets/brand.svg?v=profile-v5" width="33.333%" alt="Team win: SIH internal hackathon with InternYojna" /></a><a href="https://github.com/veerrathod-hue"><img src="./assets/learn.svg?v=profile-v5" width="33.333%" alt="Community: ACM council representative" /></a><br>
+<img src="./assets/title-building-dark.svg?v=profile-v5" width="100%" alt="What I’m building" /><br>
+${projects.map((project, index) => `<a href="${project.href}"><img src="./assets/${["repo-myhomesalon.svg", "repo-internyojna.svg", "repo-dsa-journey.svg"][index]}?v=profile-v5" width="33.333%" alt="${esc(["MyHomeSalon", "InternYojna", "DSA Journey"][index])}" /></a>`).join("")}
 <br>
 <a href="https://github.com/veerrathod-hue/veer-portfolio">portfolio</a> &nbsp;/&nbsp; <a href="https://github.com/veerrathod-hue/Innov8her-hims">InternYojna</a> &nbsp;/&nbsp; <a href="https://github.com/veerrathod-hue/dsa-journey">DSA Journey</a>
 </div>
