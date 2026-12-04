@@ -122,7 +122,7 @@ function renderAsciiAvatar() {
         }
       }
       const coverage = sampleCount ? alphaTotal / sampleCount : 0;
-      if (!alphaTotal || coverage < 0.035) {
+      if (!alphaTotal || coverage < 0.02) {
         line += " ";
         rowColors.push(COLORS.paper);
       }
@@ -140,8 +140,27 @@ function renderAsciiAvatar() {
     colors.push(rowColors);
   }
 
-  writeFileSync(join(ASSETS, "avatar-ascii.txt"), `${lines.join("\n")}\n`, "utf8");
-  return { lines, colors, textLength, rowAdvance, fontSize };
+  // Fill isolated transparent sampling gaps inside the sticker, without changing its outer silhouette.
+  const originalChars = lines.map((line) => [...line]);
+  const repairedChars = originalChars.map((row) => [...row]);
+  for (let row = 1; row < rowCount - 1; row += 1) {
+    for (let column = 1; column < columns - 1; column += 1) {
+      if (originalChars[row][column] !== " ") continue;
+      const neighbors = [[row - 1, column], [row + 1, column], [row, column - 1], [row, column + 1]];
+      const neighboringColors = new Map();
+      for (const [neighborRow, neighborColumn] of neighbors) {
+        if (originalChars[neighborRow][neighborColumn] === " ") continue;
+        const color = colors[neighborRow][neighborColumn];
+        neighboringColors.set(color, (neighboringColors.get(color) || 0) + 1);
+      }
+      if ([...neighboringColors.values()].reduce((sum, count) => sum + count, 0) < 3) continue;
+      repairedChars[row][column] = ".";
+      colors[row][column] = [...neighboringColors.entries()].sort((a, b) => b[1] - a[1])[0][0];
+    }
+  }
+  const repairedLines = repairedChars.map((row) => row.join(""));
+  writeFileSync(join(ASSETS, "avatar-ascii.txt"), `${repairedLines.map((line) => line.trimEnd()).join("\n")}\n`, "utf8");
+  return { lines: repairedLines, colors, textLength, rowAdvance, fontSize };
 }
 
 function attr(tag, name) {
@@ -327,9 +346,9 @@ function renderHero() {
 <g class="f" style="animation-delay:.08s"><rect x="48" y="49" width="8" height="8" rx="2" fill="${COLORS.blue}"/><text x="66" y="57" font-family="'Geist Mono',monospace" font-size="12" letter-spacing="1" fill="${COLORS.muted}">B.TECH COMPUTER SCIENCE</text></g>
 <text class="r" x="44" y="190" font-family="'Instrument Serif',serif" font-size="116" letter-spacing="-2.5" fill="${COLORS.ink}" style="animation-delay:.16s">Veer</text>
 <text class="r" x="44" y="290" font-family="'Instrument Serif',serif" font-style="italic" font-size="116" letter-spacing="-2.5" fill="url(#heroShimmer)" style="animation-delay:.28s">Rathod</text>
-<g class="r" style="animation-delay:.42s"><text x="48" y="338" font-family="Geist,sans-serif" font-size="18" fill="${COLORS.softInk}">I build web products and automate the work behind them.</text><text x="48" y="365" font-family="Geist,sans-serif" font-size="18" fill="${COLORS.softInk}">Currently strengthening my full-stack and C++ foundations.</text></g>
+<g class="r" style="animation-delay:.42s"><text x="48" y="338" font-family="Geist,sans-serif" font-size="18" fill="${COLORS.softInk}">I build the MyHomeSalon management portal.</text><text x="48" y="365" font-family="Geist,sans-serif" font-size="18" fill="${COLORS.softInk}">n8n WhatsApp workflows · Plivo call masking.</text></g>
 <g transform="translate(${avatarX.toFixed(2)} 54) scale(${avatarScale}) translate(-20 -37)" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">${portrait}</g>`;
-  save("hero.svg", svgDoc({ height: 420, fonts: ["serif", "serifItalic", "sans", "mono"], defs, body, title: "Veer Rathod", description: "Veer Rathod, computer science student and builder. An animated ASCII portrait is made from Veer’s waving avatar." }));
+  save("hero.svg", svgDoc({ height: 420, fonts: ["serif", "serifItalic", "sans", "mono"], defs, body, title: "Veer Rathod", description: "Veer Rathod, computer science student building the MyHomeSalon management portal and n8n WhatsApp workflows, with Plivo call masking. The hero includes a color ASCII portrait of Veer’s waving avatar." }));
 }
 
 function renderHeatmap(days) {
@@ -359,13 +378,12 @@ function renderHeatmap(days) {
       cells.push(`<rect class="f" x="${gx + col * step}" y="${gy + row * step}" width="${cell}" height="${cell}" rx="3" fill="${palette[level]}" style="animation-delay:${delay.toFixed(3)}s"><title>${count} contribution${count === 1 ? "" : "s"} on ${key}</title></rect>`);
     }
   }
-  const right = gx + nWeeks * step - 3;
-  const legendX = right - palette.length * 14;
+  const legendX = WIDTH - 164;
   const legend = palette.map((color, i) => `<rect x="${legendX + i * 14}" y="${gy + 7 * step + 6}" width="11" height="11" rx="2.5" fill="${color}"/>`).join("");
-  const defs = shimmer("heatmapShimmer", COLORS.ink, COLORS.blue, "1.6s");
+  const defs = shimmer("heatmapBlueShimmer", COLORS.blue, "#9eb2ff", "1.6s");
   const body = `
 <rect width="880" height="${gy + 7 * step + 34}" rx="14" fill="${COLORS.paper}"/>
-<text class="r" x="42" y="62" font-family="'Instrument Serif',serif" font-size="34" fill="url(#heatmapShimmer)" style="animation-delay:.18s">Every day, <tspan font-style="italic">in blue</tspan></text>
+<text class="r" x="42" y="62" font-family="'Instrument Serif',serif" font-size="34" fill="${COLORS.ink}" style="animation-delay:.18s">Every day, <tspan font-style="italic" fill="url(#heatmapBlueShimmer)">in blue</tspan></text>
 <text class="f" x="840" y="57" text-anchor="end" font-family="'Geist Mono',monospace" font-size="12" letter-spacing="1" fill="${COLORS.muted}" style="animation-delay:.32s">REFRESHED DAILY</text>
 ${cells.join("")}
 <g class="f" style="animation-delay:.84s">${monthLabels.join("")}<text x="${legendX - 8}" y="${gy + 7 * step + 16}" text-anchor="end" font-family="'Geist Mono',monospace" font-size="11" fill="${COLORS.muted}">less</text>${legend}<text x="${legendX + palette.length * 14 + 2}" y="${gy + 7 * step + 16}" font-family="'Geist Mono',monospace" font-size="11" fill="${COLORS.muted}">more</text></g>`;
@@ -486,17 +504,17 @@ function renderProjects() {
 }
 
 function readmeMarkup(date, projects) {
-  const daily = `?v=${date}-profile-v8`;
+  const daily = `?v=${date}-profile-v9`;
   return `<div align="center">
-<a href="https://github.com/${USERNAME}/veer-portfolio"><img src="./assets/hero.svg?v=profile-v8" width="100%" alt="Veer Rathod — computer science student and product builder" /></a><br>
+<a href="https://veerrathod-hue.github.io/veer-portfolio/"><img src="./assets/hero.svg?v=profile-v9" width="100%" alt="Veer Rathod — B.Tech CSE student building the MyHomeSalon portal and automation workflows" /></a><br>
 <a href="https://github.com/${USERNAME}"><img src="./assets/heatmap.svg${daily}" width="100%" alt="Veer’s daily GitHub contributions" /></a><br>
 <a href="https://github.com/${USERNAME}?tab=overview"><img src="./assets/activity.svg${daily}" width="100%" alt="GitHub contribution totals across all repositories, with MyHomeSalon marked as Veer’s current focus" /></a><br>
-<a href="https://app.myhomesalon.in/"><img src="./assets/myhomesalon.svg?v=profile-v8" width="100%" alt="Where product meets operations: the MyHomeSalon portal, n8n WhatsApp workflows, and Plivo call masking" /></a><br>
-<a href="https://app.myhomesalon.in/"><img src="./assets/build.svg?v=profile-v8" width="33.333%" alt="Build: MyHomeSalon management portal and automations" /></a><a href="https://github.com/veerrathod-hue/Innov8her-hims"><img src="./assets/brand.svg?v=profile-v8" width="33.333%" alt="Team win: SIH internal hackathon with InternYojna" /></a><a href="https://in.linkedin.com/company/kjsce-acm-student-chapter"><img src="./assets/learn.svg?v=profile-v8" width="33.333%" alt="Community: ACM council representative" /></a><br>
-<img src="./assets/title-building-dark.svg?v=profile-v8" width="100%" alt="What I’m building" /><br>
-${projects.map((project, index) => `<a href="${project.href}"><img src="./assets/${["repo-myhomesalon.svg", "repo-internyojna.svg", "repo-dsa-journey.svg"][index]}?v=profile-v8" width="33.333%" alt="${esc(["MyHomeSalon", "InternYojna", "DSA Journey"][index])}" /></a>`).join("")}
+<a href="https://app.myhomesalon.in/"><img src="./assets/myhomesalon.svg?v=profile-v9" width="100%" alt="Where product meets operations: the MyHomeSalon portal, n8n WhatsApp workflows, and Plivo call masking" /></a><br>
+<a href="https://app.myhomesalon.in/"><img src="./assets/build.svg?v=profile-v9" width="33.333%" alt="Build: MyHomeSalon management portal and automations" /></a><a href="https://github.com/veerrathod-hue/Innov8her-hims"><img src="./assets/brand.svg?v=profile-v9" width="33.333%" alt="Team win: SIH internal hackathon with InternYojna" /></a><a href="https://in.linkedin.com/company/kjsce-acm-student-chapter"><img src="./assets/learn.svg?v=profile-v9" width="33.333%" alt="Community: ACM council representative" /></a><br>
+<img src="./assets/title-building-dark.svg?v=profile-v9" width="100%" alt="What I’m building" /><br>
+${projects.map((project, index) => `<a href="${project.href}"><img src="./assets/${["repo-myhomesalon.svg", "repo-internyojna.svg", "repo-dsa-journey.svg"][index]}?v=profile-v9" width="33.333%" alt="${esc(["MyHomeSalon", "InternYojna", "DSA Journey"][index])}" /></a>`).join("")}
 <br>
-<a href="https://github.com/veerrathod-hue/veer-portfolio">portfolio</a> &nbsp;/&nbsp; <a href="https://github.com/veerrathod-hue/Innov8her-hims">InternYojna</a> &nbsp;/&nbsp; <a href="https://github.com/veerrathod-hue/dsa-journey">DSA Journey</a>
+<a href="https://veerrathod-hue.github.io/veer-portfolio/">Portfolio</a> &nbsp;·&nbsp; <a href="https://www.linkedin.com/in/veer-rathod-9a8991313/">LinkedIn</a> &nbsp;·&nbsp; <a href="https://app.myhomesalon.in/">MyHomeSalon</a> &nbsp;·&nbsp; <a href="https://github.com/veerrathod-hue/Innov8her-hims">InternYojna · SIH</a> &nbsp;·&nbsp; <a href="https://github.com/veerrathod-hue/dsa-journey">DSA Journey</a> &nbsp;·&nbsp; <a href="https://github.com/ACM-KJSCE">ACM KJSCE</a>
 </div>
 `;
 }
