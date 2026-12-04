@@ -1,0 +1,38 @@
+name: Refresh profile contribution art
+
+on:
+  push:
+    paths:
+      - "README.md"
+      - "scripts/render_profile_art.py"
+      - ".github/workflows/update-profile-art.yml"
+  schedule:
+    - cron: "17 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh-contributions:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out profile repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Render animated contribution calendar
+        run: python scripts/render_profile_art.py
+      - name: Commit refreshed art
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md assets/heatmap.svg
+          if git diff --cached --quiet; then
+            echo "Contribution art is already current."
+            exit 0
+          fi
+          git commit -m "chore: refresh profile contribution art"
+          git push

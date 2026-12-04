@@ -1,33 +1,14 @@
-# Hi, I'm Veer 👋
+<p align="center"><a href="https://app.myhomesalon.in/"><img src="./assets/hero.svg" width="100%" alt="Veer Rathod — Computer Science student, full-stack builder, and workflow automator" /></a></p>
 
-I'm a first-year B.Tech Computer Science student focused on building
-strong fundamentals in Data Structures & Algorithms and real-world
-full-stack projects.
+<!-- contribution-chart:start -->
+<p align="center"><a href="https://github.com/veerrathod-hue"><img src="https://ghchart.rshah.org/3159ff/veerrathod-hue" width="100%" alt="Veer's GitHub contributions over the past year" /></a></p>
+<!-- contribution-chart:end -->
 
-## 🔧 Current Focus
-- Data Structures & Algorithms (C++)
-- Problem solving using LeetCode
-- Full-stack development with Next.js & Tailwind
-- Building **Progress Hub** (personal productivity project)
+<p align="center"><img src="./assets/activity.svg" width="100%" alt="MyHomeSalon work across its management portal, n8n workflows, and Plivo call masking" /></p>
 
-## 📚 How I Learn
-- Learn concepts deeply
-- Solve problems consistently
-- Document my thinking and mistakes
+<p align="center"><img src="./assets/highlights.svg" width="100%" alt="Build: MyHomeSalon operations. Win: SIH internal hackathon with my team. Community: ACM council representative." /></p>
 
-## 📌 Featured Repositories
-- **dsa-journey** — structured DSA learning with notes and solutions(In Progress)
-- **Innov8her-hims** - SIH project
+<p align="center"><img src="./assets/projects-grid.svg" width="100%" alt="Selected work: MyHomeSalon, InternYojna, and DSA Journey" /></p>
 
-## 🛠 Tech Stack
-- C++, JavaScript, TypeScript
-- React, Next.js, Tailwind CSS
-- Git & GitHub
+<p align="center"><a href="https://app.myhomesalon.in/">MyHomeSalon</a> &nbsp;/&nbsp; <a href="https://github.com/veerrathod-hue/Innov8her-hims">InternYojna</a> &nbsp;/&nbsp; <a href="https://github.com/veerrathod-hue/dsa-journey">DSA Journey</a> &nbsp;/&nbsp; <a href="https://github.com/veerrathod-hue/veer-portfolio">Portfolio</a></p>
 
-## 📈 Currently Improving
-- Problem-solving speed
-- Code clarity
-- Systematic thinking
-
----
-*Learning in public. Improving every day.*

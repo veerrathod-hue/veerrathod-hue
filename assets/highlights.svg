@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="326" viewBox="0 0 1200 326" role="img" aria-labelledby="title desc">
+<title id="title">Build, team win, community</title>
+<desc id="desc">Veer contributes to MyHomeSalon, won an SIH internal hackathon with his team, and serves as an ACM council representative.</desc>
+<style>
+@keyframes cardin{0%{opacity:0;transform:translateY(74px) scale(.72) rotate(-6deg)}58%{opacity:1;transform:translateY(-7px) scale(1.035) rotate(1deg)}80%{transform:translateY(2px) scale(.995) rotate(-.2deg)}100%{opacity:1;transform:none}}
+@keyframes shine{0%,14%{transform:translateX(0) skewX(-18deg);opacity:0}22%{opacity:.17}53%{transform:translateX(610px) skewX(-18deg);opacity:.17}64%,100%{transform:translateX(610px) skewX(-18deg);opacity:0}}
+@keyframes arrow{0%,100%{transform:translateX(0)}50%{transform:translateX(4px)}}
+.card{opacity:0;transform-origin:center;animation:cardin .96s cubic-bezier(.2,.8,.2,1) both}
+.sweep{opacity:0;transform-origin:center;animation-duration:7.4s;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-fill-mode:both}
+.sweep-build{animation-name:shine;animation-delay:1.7s}
+.sweep-brand{animation-name:shine;animation-delay:3.1s}
+.sweep-community{animation-name:shine;animation-delay:4.5s}
+.arr{animation:arrow 1.8s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.card,.sweep,.arr{animation:none!important;opacity:1!important;transform:none!important}}
+</style>
+<defs>
+<clipPath id="clipBuild" clipPathUnits="userSpaceOnUse"><rect x="40" y="12" width="356" height="292" rx="20"/></clipPath>
+<clipPath id="clipBrand" clipPathUnits="userSpaceOnUse"><rect x="422" y="12" width="356" height="292" rx="20"/></clipPath>
+<clipPath id="clipCommunity" clipPathUnits="userSpaceOnUse"><rect x="804" y="12" width="356" height="292" rx="20"/></clipPath>
+</defs>
+<rect width="1200" height="326" fill="#20262c"/>
+<g class="card" style="animation-delay:1.1s">
+<rect x="40" y="12" width="356" height="292" rx="20" fill="#3159ff"/>
+<rect class="sweep sweep-build" x="-160" y="12" width="112" height="292" fill="#ffffff" clip-path="url(#clipBuild)"/>
+<text x="74" y="60" fill="#ffffff" font-family="Consolas,'Liberation Mono',monospace" font-size="16" letter-spacing="1.5">BUILD</text>
+<text x="74" y="130" fill="#ffffff" font-family="Georgia,'Times New Roman',serif" font-size="39" font-style="italic">in production</text>
+<text x="74" y="178" fill="#ffffff" font-family="Arial,Helvetica,sans-serif" font-size="16.5">MyHomeSalon portal + n8n workflows,</text>
+<text x="74" y="202" fill="#ffffff" font-family="Arial,Helvetica,sans-serif" font-size="16.5">beautician approvals, customer messages,</text><text x="74" y="226" fill="#ffffff" font-family="Arial,Helvetica,sans-serif" font-size="16.5">and Plivo call masking.</text>
+<path class="arr" d="M350 52h12m-5-5 5 5-5 5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g class="card" style="animation-delay:1.38s">
+<rect x="422" y="12" width="356" height="292" rx="20" fill="#ed3d32"/>
+<rect class="sweep sweep-brand" x="222" y="12" width="112" height="292" fill="#ffffff" clip-path="url(#clipBrand)"/>
+<text x="456" y="60" fill="#ffffff" font-family="Consolas,'Liberation Mono',monospace" font-size="16" letter-spacing="1.5">TEAM WIN</text>
+<text x="456" y="126" fill="#ffffff" font-family="Georgia,'Times New Roman',serif" font-size="34" font-style="italic">SIH internal</text>
+<text x="456" y="166" fill="#ffffff" font-family="Georgia,'Times New Roman',serif" font-size="34" font-style="italic">hackathon</text>
+<text x="456" y="218" fill="#ffffff" font-family="Arial,Helvetica,sans-serif" font-size="17">Our team won with InternYojna, an</text>
+<text x="456" y="245" fill="#ffffff" font-family="Arial,Helvetica,sans-serif" font-size="17">internship-matching project.</text>
+<path class="arr" d="M732 52h12m-5-5 5 5-5 5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g class="card" style="animation-delay:1.66s">
+<rect x="804" y="12" width="356" height="292" rx="20" fill="#ffca1b"/>
+<rect class="sweep sweep-community" x="604" y="12" width="112" height="292" fill="#ffffff" clip-path="url(#clipCommunity)"/>
+<text x="838" y="60" fill="#171717" font-family="Consolas,'Liberation Mono',monospace" font-size="16" letter-spacing="1.5">COMMUNITY</text>
+<text x="838" y="126" fill="#171717" font-family="Georgia,'Times New Roman',serif" font-size="32" font-style="italic">ACM council</text>
+<text x="838" y="166" fill="#171717" font-family="Georgia,'Times New Roman',serif" font-size="32" font-style="italic">representative</text>
+<text x="838" y="218" fill="#171717" font-family="Arial,Helvetica,sans-serif" font-size="16">Second-year Computer Science at</text>
+<text x="838" y="245" fill="#171717" font-family="Arial,Helvetica,sans-serif" font-size="16">K. J. Somaiya School of Engineering.</text>
+<path class="arr" d="M1114 52h12m-5-5 5 5-5 5" fill="none" stroke="#171717" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>
+
