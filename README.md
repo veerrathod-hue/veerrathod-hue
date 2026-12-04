@@ -1,7 +1,7 @@
 <p align="center"><a href="https://app.myhomesalon.in/"><img src="./assets/hero.svg" width="100%" alt="Veer Rathod — Computer Science student, full-stack builder, and workflow automator" /></a></p>
 
 <!-- contribution-chart:start -->
-<p align="center"><a href="https://github.com/veerrathod-hue"><img src="https://ghchart.rshah.org/3159ff/veerrathod-hue" width="100%" alt="Veer's GitHub contributions over the past year" /></a></p>
+<p align="center"><a href="https://github.com/veerrathod-hue"><img src="./assets/heatmap.svg" width="100%" alt="veerrathod-hue's animated GitHub contribution calendar" /></a></p>
 <!-- contribution-chart:end -->
 
 <p align="center"><img src="./assets/activity.svg" width="100%" alt="MyHomeSalon work across its management portal, n8n workflows, and Plivo call masking" /></p>
