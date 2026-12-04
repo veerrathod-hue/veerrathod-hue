@@ -147,7 +147,7 @@ function fontCss(fontKeys) {
 const BASE_CSS = `
 @keyframes rise{from{opacity:0;filter:blur(3px);transform:translateY(10px)}to{opacity:1;filter:blur(0);transform:translateY(0)}}
 @keyframes fade{from{opacity:0;filter:blur(2px)}to{opacity:1;filter:blur(0)}}
-@keyframes print{from{opacity:0}to{opacity:.88}}
+@keyframes print{from{opacity:0}to{opacity:1}}
 @keyframes grow{from{opacity:0;transform:scaleY(0)}to{opacity:1;transform:scaleY(1)}}
 @keyframes cardIn{0%{opacity:0;filter:blur(5px);transform:translateY(12px) scale(.99)}75%{opacity:1;filter:blur(.4px);transform:translateY(-1px) scale(1.002)}100%{opacity:1;filter:blur(0);transform:translateY(0) scale(1)}}
 .r{opacity:0;animation:rise .78s cubic-bezier(.2,.7,.2,1) both;transform-box:fill-box}
@@ -198,7 +198,7 @@ function countUp(value, x, y, begin = 1.35) {
 
 function renderHero() {
   const rows = readFileSync(join(ASSETS, "avatar-ascii.txt"), "utf8").replace(/^\uFEFF/, "").split(/\r?\n/).filter((_, i, arr) => i < arr.length - 1 || arr[i] !== "");
-  const portrait = rows.map((line, i) => `<text class="ascii-row" x="20" y="${(43.2 + i * 8.33).toFixed(2)}" fill="#3a3a3c" font-size="7.2" textLength="800" lengthAdjust="spacing" xml:space="preserve" style="animation-delay:${(0.56 + i * 0.012).toFixed(3)}s">${line}</text>`).join("");
+  const portrait = rows.map((line, i) => `<text class="ascii-row" x="20" y="${(43.2 + i * 8.33).toFixed(2)}" fill="#111111" font-size="7.2" textLength="800" lengthAdjust="spacing" xml:space="preserve" style="animation-delay:${(0.56 + i * 0.012).toFixed(3)}s">${line}</text>`).join("");
   const defs = shimmer("heroShimmer", COLORS.ink, COLORS.blue, "1.3s");
   const body = `
 <rect width="880" height="420" rx="14" fill="${COLORS.paper}"/>
@@ -207,7 +207,7 @@ function renderHero() {
 <text class="r" x="44" y="290" font-family="'Instrument Serif',serif" font-style="italic" font-size="116" letter-spacing="-2.5" fill="url(#heroShimmer)" style="animation-delay:.28s">Rathod</text>
 <g class="r" style="animation-delay:.42s"><text x="48" y="338" font-family="Geist,sans-serif" font-size="18" fill="${COLORS.softInk}">I build web products and automate the work behind them.</text><text x="48" y="365" font-family="Geist,sans-serif" font-size="18" fill="${COLORS.softInk}">Currently strengthening my full-stack and C++ foundations.</text></g>
 <text class="f" x="48" y="396" font-family="'Geist Mono',monospace" font-size="13" fill="${COLORS.muted}" style="animation-delay:.74s">BUILD · AUTOMATE · KEEP LEARNING</text>
-<g transform="translate(520 46) scale(.42) translate(-20 -37)" font-family="'Geist Mono',ui-monospace,monospace">${portrait}</g>`;
+<g transform="translate(520 46) scale(.41) translate(-20 -37)" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">${portrait}</g>`;
   save("hero.svg", svgDoc({ height: 420, fonts: ["serif", "serifItalic", "sans", "mono"], defs, body, title: "Veer Rathod", description: "Veer Rathod, computer science student and builder. An animated ASCII portrait is made from Veer’s waving avatar." }));
 }
 
