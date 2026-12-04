@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { inflateSync } from "node:zlib";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const ASSETS = join(ROOT, "assets");
@@ -28,6 +29,107 @@ const FONT_FILES = {
 
 function esc(value) {
   return String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+}
+
+function decodePngRgba(buffer) {
+  if (buffer.toString("hex", 0, 8) !== "89504e470d0a1a0a") throw new Error("Avatar must be a PNG image.");
+  const width = buffer.readUInt32BE(16);
+  const height = buffer.readUInt32BE(20);
+  const bitDepth = buffer[24];
+  const colorType = buffer[25];
+  if (bitDepth !== 8 || colorType !== 6) throw new Error("Avatar PNG must use 8-bit RGBA pixels.");
+
+  const idat = [];
+  for (let offset = 8; offset < buffer.length;) {
+    const length = buffer.readUInt32BE(offset);
+    const type = buffer.toString("ascii", offset + 4, offset + 8);
+    if (type === "IDAT") idat.push(buffer.subarray(offset + 8, offset + 8 + length));
+    offset += length + 12;
+    if (type === "IEND") break;
+  }
+
+  const raw = inflateSync(Buffer.concat(idat));
+  const stride = width * 4;
+  const pixels = Buffer.alloc(height * stride);
+  let input = 0;
+  for (let y = 0; y < height; y += 1) {
+    const filter = raw[input++];
+    const rowOffset = y * stride;
+    for (let x = 0; x < stride; x += 1) {
+      const value = raw[input++];
+      const left = x >= 4 ? pixels[rowOffset + x - 4] : 0;
+      const up = y > 0 ? pixels[rowOffset - stride + x] : 0;
+      const upperLeft = y > 0 && x >= 4 ? pixels[rowOffset - stride + x - 4] : 0;
+      let predictor = 0;
+      if (filter === 1) predictor = left;
+      else if (filter === 2) predictor = up;
+      else if (filter === 3) predictor = Math.floor((left + up) / 2);
+      else if (filter === 4) {
+        const p = left + up - upperLeft;
+        const pa = Math.abs(p - left), pb = Math.abs(p - up), pc = Math.abs(p - upperLeft);
+        predictor = pa <= pb && pa <= pc ? left : pb <= pc ? up : upperLeft;
+      } else if (filter !== 0) throw new Error(`Unsupported avatar PNG filter: ${filter}.`);
+      pixels[rowOffset + x] = (value + predictor) & 255;
+    }
+  }
+  return { width, height, pixels };
+}
+
+function renderAsciiAvatar() {
+  const { width, height, pixels } = decodePngRgba(readFileSync(join(ASSETS, "avatar.png")));
+  let minX = width, minY = height, maxX = -1, maxY = -1;
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      if (pixels[(y * width + x) * 4 + 3] < 12) continue;
+      minX = Math.min(minX, x); minY = Math.min(minY, y);
+      maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
+    }
+  }
+  if (maxX < minX || maxY < minY) throw new Error("Avatar PNG has no visible sticker pixels.");
+
+  const cropWidth = maxX - minX + 1;
+  const cropHeight = maxY - minY + 1;
+  const rowCount = 100;
+  const rowAdvance = 7.8;
+  const fontSize = 7.1;
+  const aspect = cropWidth / cropHeight;
+  const textLength = Math.round(aspect * rowCount * rowAdvance);
+  const columns = Math.round(textLength / (fontSize * 0.6));
+  const ramp = " .,:;irsXA253hMHGS#9B&@";
+  const lines = [];
+
+  for (let row = 0; row < rowCount; row += 1) {
+    const y0 = minY + Math.floor(row * cropHeight / rowCount);
+    const y1 = minY + Math.max(Math.floor((row + 1) * cropHeight / rowCount), Math.floor(row * cropHeight / rowCount) + 1);
+    let line = "";
+    for (let col = 0; col < columns; col += 1) {
+      const x0 = minX + Math.floor(col * cropWidth / columns);
+      const x1 = minX + Math.max(Math.floor((col + 1) * cropWidth / columns), Math.floor(col * cropWidth / columns) + 1);
+      let alphaTotal = 0, luminanceTotal = 0, sampleCount = 0;
+      for (let y = y0; y < Math.min(y1, maxY + 1); y += 1) {
+        for (let x = x0; x < Math.min(x1, maxX + 1); x += 1) {
+          const index = (y * width + x) * 4;
+          const alpha = pixels[index + 3] / 255;
+          const luminance = 0.2126 * pixels[index] + 0.7152 * pixels[index + 1] + 0.0722 * pixels[index + 2];
+          alphaTotal += alpha;
+          luminanceTotal += luminance * alpha;
+          sampleCount += 1;
+        }
+      }
+      const coverage = sampleCount ? alphaTotal / sampleCount : 0;
+      if (coverage < 0.035) line += " ";
+      else {
+        const luminance = luminanceTotal / alphaTotal;
+        const ink = coverage * (0.24 + 0.76 * (1 - luminance / 255));
+        const index = Math.min(ramp.length - 1, Math.round(ink * (ramp.length - 1)));
+        line += ramp[index];
+      }
+    }
+    lines.push(line);
+  }
+
+  writeFileSync(join(ASSETS, "avatar-ascii.txt"), `${lines.join("\n")}\n`, "utf8");
+  return { lines, textLength, rowAdvance, fontSize };
 }
 
 function attr(tag, name) {
@@ -150,26 +252,27 @@ function fontCss(fontKeys) {
 }
 
 const BASE_CSS = `
-@keyframes rise{from{opacity:0;filter:blur(3px);transform:translateY(10px)}to{opacity:1;filter:blur(0);transform:translateY(0)}}
-@keyframes fade{from{opacity:0;filter:blur(2px)}to{opacity:1;filter:blur(0)}}
+@keyframes rise{from{opacity:0;filter:blur(2px);transform:translateY(7px)}to{opacity:1;filter:blur(0);transform:translateY(0)}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
 @keyframes print{from{opacity:0}to{opacity:1}}
 @keyframes grow{from{opacity:0;transform:scaleY(0)}to{opacity:1;transform:scaleY(1)}}
-@keyframes cardIn{0%{opacity:0;filter:blur(5px);transform:translateY(12px) scale(.99)}75%{opacity:1;filter:blur(.4px);transform:translateY(-1px) scale(1.002)}100%{opacity:1;filter:blur(0);transform:translateY(0) scale(1)}}
-.r{opacity:0;animation:rise .78s cubic-bezier(.2,.7,.2,1) both;transform-box:fill-box}
-.f{opacity:0;animation:fade .72s ease-out both}
-.p{opacity:0;animation:cardIn .86s cubic-bezier(.2,.78,.2,1) both;transform-box:fill-box;transform-origin:center}
-.bar{transform-box:fill-box;transform-origin:bottom;transform:scaleY(0);animation:grow .8s cubic-bezier(.2,.7,.2,1) both}
-.ascii-row{opacity:0;animation:print .32s ease-out both}
-.count-static{display:none}
-@media(prefers-reduced-motion:reduce){.r,.f,.p,.bar,.ascii-row{animation:none!important;opacity:1!important;filter:none!important;transform:none!important}.count-animated{display:none!important}.count-static{display:inline!important}}
+@keyframes cardIn{from{opacity:0;filter:blur(3px);transform:translateY(7px) scale(.995)}to{opacity:1;filter:blur(0);transform:translateY(0) scale(1)}}
+@keyframes sheen{0%{transform:translateX(-260px) skewX(-20deg)}22%,100%{transform:translateX(420px) skewX(-20deg)}}
+.r{opacity:0;animation:rise .62s cubic-bezier(.2,.7,.2,1) both;transform-box:fill-box}
+.f{opacity:0;animation:fade .48s ease-out both}
+.p{opacity:0;animation:cardIn .68s cubic-bezier(.2,.78,.2,1) both;transform-box:fill-box;transform-origin:center}
+.bar{transform-box:fill-box;transform-origin:bottom;transform:scaleY(0);animation:grow .62s cubic-bezier(.2,.7,.2,1) both}
+.ascii-row{opacity:0;animation:print .3s ease-out both}
+.sh{animation:sheen 5s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.r,.f,.p,.bar,.ascii-row,.sh{animation:none!important;opacity:1!important;filter:none!important;transform:none!important}}
 `;
 
-function shimmer(id, base = COLORS.ink, shine = COLORS.blue, begin = "1.2s") {
-  return `<linearGradient id="${id}" x1="0%" y1="0%" x2="100%" y2="0%" gradientUnits="objectBoundingBox" spreadMethod="pad"><stop offset="0%" stop-color="${base}"/><stop offset="42%" stop-color="${base}"/><stop offset="47%" stop-color="${shine}"/><stop offset="50%" stop-color="#ffffff"/><stop offset="53%" stop-color="${shine}"/><stop offset="58%" stop-color="${base}"/><stop offset="100%" stop-color="${base}"/><animateTransform attributeName="gradientTransform" type="translate" values="-1.2 0;1.2 0;1.2 0" keyTimes="0;.58;1" dur="7.4s" begin="${begin}" calcMode="spline" keySplines=".42 0 .58 1;0 0 1 1" repeatCount="indefinite"/></linearGradient>`;
+function shimmer(id, base = COLORS.ink, shine = COLORS.blue, begin = "1.6s") {
+  return `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="600" y2="0"><stop offset="0" stop-color="${base}"/><stop offset=".42" stop-color="${base}"/><stop offset=".5" stop-color="${shine}"/><stop offset=".58" stop-color="${base}"/><stop offset="1" stop-color="${base}"/><animateTransform attributeName="gradientTransform" type="translate" values="-600 0;600 0;600 0" keyTimes="0;.45;1" dur="7s" begin="${begin}" repeatCount="indefinite"/></linearGradient>`;
 }
 
-function sweep(id, base, highlight, begin) {
-  return `<linearGradient id="${id}" x1="0%" y1="0%" x2="100%" y2="0%" gradientUnits="objectBoundingBox"><stop offset="0%" stop-color="${base}"/><stop offset="42%" stop-color="${base}"/><stop offset="48%" stop-color="${highlight}"/><stop offset="52%" stop-color="${highlight}"/><stop offset="58%" stop-color="${base}"/><stop offset="100%" stop-color="${base}"/><animateTransform attributeName="gradientTransform" type="translate" values="-1.2 0;1.2 0;1.2 0" keyTimes="0;.58;1" dur="7.4s" begin="${begin}" calcMode="spline" keySplines=".42 0 .58 1;0 0 1 1" repeatCount="indefinite"/></linearGradient>`;
+function softSheen(id) {
+  return `<linearGradient id="${id}" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>`;
 }
 
 function svgDoc({ width = WIDTH, height, bottom = BOTTOM, fonts, defs = "", body, title, description }) {
@@ -186,33 +289,19 @@ function save(name, svg) {
   writeFileSync(join(ASSETS, name), svg, "utf8");
 }
 
-function countUp(value, x, y, begin = 1.35) {
-  const frames = 18;
-  const duration = 1.05;
-  const format = (number) => Math.round(number).toLocaleString("en-US");
-  const animated = [];
-  for (let i = 0; i <= frames; i += 1) {
-    const eased = 1 - (1 - i / frames) ** 3;
-    const label = i === frames ? format(value) : format(value * eased);
-    const on = begin + duration * i / frames;
-    const off = begin + duration * (i + 1) / frames;
-    animated.push(`<text x="${x}" y="${y}" font-family="'Instrument Serif',serif" font-size="52" fill="url(#activityShimmer)" opacity="0">${label} <tspan font-style="italic">contributions</tspan><set attributeName="opacity" to="1" begin="${on.toFixed(3)}s"/>${i === frames ? "" : `<set attributeName="opacity" to="0" begin="${off.toFixed(3)}s"/>`}</text>`);
-  }
-  return `<g class="count-animated">${animated.join("")}</g><text class="count-static" x="${x}" y="${y}" font-family="'Instrument Serif',serif" font-size="52" fill="url(#activityShimmer)">${format(value)} <tspan font-style="italic">contributions</tspan></text>`;
-}
-
 function renderHero() {
-  const rows = readFileSync(join(ASSETS, "avatar-ascii.txt"), "utf8").replace(/^\uFEFF/, "").split(/\r?\n/).filter((_, i, arr) => i < arr.length - 1 || arr[i] !== "");
-  const portrait = rows.map((line, i) => `<text class="ascii-row" x="20" y="${(43.2 + i * 8.33).toFixed(2)}" fill="#111111" font-size="7.2" textLength="800" lengthAdjust="spacing" xml:space="preserve" style="animation-delay:${(0.56 + i * 0.012).toFixed(3)}s">${line}</text>`).join("");
-  const defs = shimmer("heroShimmer", COLORS.ink, COLORS.blue, "1.3s");
+  const avatar = renderAsciiAvatar();
+  const avatarScale = .46;
+  const avatarX = 690 - avatar.textLength * avatarScale / 2;
+  const portrait = avatar.lines.map((line, i) => `<text class="ascii-row" x="20" y="${(43.2 + i * avatar.rowAdvance).toFixed(2)}" fill="#111111" font-size="${avatar.fontSize}" textLength="${avatar.textLength}" lengthAdjust="spacing" xml:space="preserve" style="animation-delay:${(0.45 + i * 0.006).toFixed(3)}s">${esc(line)}</text>`).join("");
+  const defs = shimmer("heroShimmer", COLORS.ink, COLORS.blue, "1.6s");
   const body = `
 <rect width="880" height="420" rx="14" fill="${COLORS.paper}"/>
-<g class="f" style="animation-delay:.08s"><rect class="f" x="48" y="49" width="8" height="8" rx="2" fill="${COLORS.blue}"/><text x="66" y="57" font-family="'Geist Mono',monospace" font-size="12" letter-spacing="1" fill="${COLORS.muted}">B.TECH COMPUTER SCIENCE · ACM COUNCIL REPRESENTATIVE</text></g>
-<text class="r" x="44" y="190" font-family="'Instrument Serif',serif" font-size="116" letter-spacing="-2.5" fill="url(#heroShimmer)" style="animation-delay:.16s">Veer</text>
+<g class="f" style="animation-delay:.08s"><rect x="48" y="49" width="8" height="8" rx="2" fill="${COLORS.blue}"/><text x="66" y="57" font-family="'Geist Mono',monospace" font-size="12" letter-spacing="1" fill="${COLORS.muted}">B.TECH COMPUTER SCIENCE</text></g>
+<text class="r" x="44" y="190" font-family="'Instrument Serif',serif" font-size="116" letter-spacing="-2.5" fill="${COLORS.ink}" style="animation-delay:.16s">Veer</text>
 <text class="r" x="44" y="290" font-family="'Instrument Serif',serif" font-style="italic" font-size="116" letter-spacing="-2.5" fill="url(#heroShimmer)" style="animation-delay:.28s">Rathod</text>
 <g class="r" style="animation-delay:.42s"><text x="48" y="338" font-family="Geist,sans-serif" font-size="18" fill="${COLORS.softInk}">I build web products and automate the work behind them.</text><text x="48" y="365" font-family="Geist,sans-serif" font-size="18" fill="${COLORS.softInk}">Currently strengthening my full-stack and C++ foundations.</text></g>
-<text class="f" x="48" y="396" font-family="'Geist Mono',monospace" font-size="13" fill="${COLORS.muted}" style="animation-delay:.74s">BUILD · AUTOMATE · KEEP LEARNING</text>
-<g transform="translate(520 46) scale(.41) translate(-20 -37)" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">${portrait}</g>`;
+<g transform="translate(${avatarX.toFixed(2)} 54) scale(${avatarScale}) translate(-20 -37)" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">${portrait}</g>`;
   save("hero.svg", svgDoc({ height: 420, fonts: ["serif", "serifItalic", "sans", "mono"], defs, body, title: "Veer Rathod", description: "Veer Rathod, computer science student and builder. An animated ASCII portrait is made from Veer’s waving avatar." }));
 }
 
@@ -246,7 +335,7 @@ function renderHeatmap(days) {
   const right = gx + nWeeks * step - 3;
   const legendX = right - palette.length * 14;
   const legend = palette.map((color, i) => `<rect x="${legendX + i * 14}" y="${gy + 7 * step + 6}" width="11" height="11" rx="2.5" fill="${color}"/>`).join("");
-  const defs = shimmer("heatmapShimmer", COLORS.ink, COLORS.blue, ".9s");
+  const defs = shimmer("heatmapShimmer", COLORS.ink, COLORS.blue, "1.6s");
   const body = `
 <rect width="880" height="${gy + 7 * step + 34}" rx="14" fill="${COLORS.paper}"/>
 <text class="r" x="42" y="62" font-family="'Instrument Serif',serif" font-size="34" fill="url(#heatmapShimmer)" style="animation-delay:.18s">Every day, <tspan font-style="italic">in blue</tspan></text>
@@ -280,20 +369,20 @@ function renderActivity(stats) {
     { big: `${stats.activeDays}<tspan fill="#8e8e93"> / ${stats.days.length}</tspan>`, small: "days with a contribution", y: 196 },
     { big: stats.bestDay.count.toLocaleString("en-US"), small: "on the busiest day", y: 288 },
   ];
-  const defs = shimmer("activityShimmer", COLORS.ink, COLORS.blue, "1.5s");
-  const side = statRows.map((row, index) => `<g class="r" style="animation-delay:${(1.85 + index * .16).toFixed(2)}s"><text x="650" y="${row.y}" font-family="'Instrument Serif',serif" font-size="40" fill="url(#activityShimmer)">${row.big}</text><text x="650" y="${row.y + 24}" font-family="Geist,sans-serif" font-size="13" fill="${COLORS.muted}">${esc(row.small)}</text></g>${index < 2 ? `<line class="f" x1="650" y1="${row.y + 45}" x2="840" y2="${row.y + 45}" stroke="${COLORS.rule}" style="animation-delay:1.9s"/>` : ""}`).join("");
+  const side = statRows.map((row, index) => `<g class="r" style="animation-delay:${(1.55 + index * .13).toFixed(2)}s"><text x="650" y="${row.y}" font-family="'Instrument Serif',serif" font-size="40" fill="${COLORS.ink}">${row.big}</text><text x="650" y="${row.y + 24}" font-family="Geist,sans-serif" font-size="13" fill="${COLORS.muted}">${esc(row.small)}</text></g>${index < 2 ? `<line class="f" x1="650" y1="${row.y + 45}" x2="840" y2="${row.y + 45}" stroke="${COLORS.rule}" style="animation-delay:1.65s"/>` : ""}`).join("");
+  const total = stats.total.toLocaleString("en-US");
   const body = `
 <rect width="880" height="340" rx="14" fill="${COLORS.paper}"/>
 <text class="f" x="40" y="58" font-family="'Geist Mono',monospace" font-size="12" letter-spacing="1" fill="${COLORS.muted}" style="animation-delay:.12s">THE LAST 12 MONTHS ON GITHUB</text>
-<text class="f" x="840" y="58" text-anchor="end" font-family="'Geist Mono',monospace" font-size="11" letter-spacing=".5" fill="url(#activityShimmer)" style="animation-delay:.24s">MYHOMESALON · CURRENT FOCUS</text>
-${countUp(stats.total, 38, 114)}
+<text class="f" x="840" y="58" text-anchor="end" font-family="'Geist Mono',monospace" font-size="11" letter-spacing=".5" fill="${COLORS.muted}" style="animation-delay:.24s">MYHOMESALON · CURRENT FOCUS</text>
+<text class="r" x="38" y="114" font-family="'Instrument Serif',serif" font-size="52" fill="${COLORS.ink}" style="animation-delay:.2s">${total} <tspan font-style="italic">contributions</tspan></text>
 <text class="f" x="40" y="140" font-family="Geist,sans-serif" font-size="13" fill="${COLORS.muted}" style="animation-delay:.38s">Monthly public totals across all repositories, including MyHomeSalon work.</text>
 ${bars}${side}`;
-  save("activity.svg", svgDoc({ height: 340, fonts: ["serif", "serifItalic", "sans", "mono"], defs, body, title: "The last 12 months on GitHub", description: `${stats.total.toLocaleString("en-US")} public GitHub contributions across all repositories in the last year. MyHomeSalon is Veer’s current focus. The chart also shows active days, streaks, and busiest day.` }));
+  save("activity.svg", svgDoc({ height: 340, fonts: ["serif", "serifItalic", "sans", "mono"], body, title: "The last 12 months on GitHub", description: `${stats.total.toLocaleString("en-US")} public GitHub contributions across all repositories in the last year. MyHomeSalon is Veer’s current focus. The chart also shows active days, streaks, and busiest day.` }));
 }
 
 function renderMyHomeSalon() {
-  const defs = shimmer("opsShimmer", COLORS.ink, COLORS.blue, "1.2s");
+  const defs = shimmer("opsShimmer", COLORS.ink, COLORS.blue, "1.6s");
   const rows = [
     ["01 / MANAGEMENT PORTAL", "Salon operations interface"],
     ["02 / N8N WHATSAPP WORKFLOWS", "Beautician approvals + customer updates"],
@@ -301,11 +390,11 @@ function renderMyHomeSalon() {
   ];
   const right = rows.map(([label, heading], i) => {
     const y = 76 + i * 59;
-    return `<g class="r" style="animation-delay:${(.32 + i * .12).toFixed(2)}s"><circle cx="462" cy="${y - 4}" r="4" fill="${[COLORS.blue, COLORS.red, "#c29500"][i]}"/><text x="478" y="${y}" font-family="'Geist Mono',monospace" font-size="11" letter-spacing=".7" fill="${COLORS.muted}">${esc(label)}</text><text x="462" y="${y + 26}" font-family="Geist,sans-serif" font-size="17" font-weight="600" fill="url(#opsShimmer)">${esc(heading)}</text></g>${i < 2 ? `<line x1="462" y1="${y + 39}" x2="840" y2="${y + 39}" stroke="${COLORS.rule}"/>` : ""}`;
+    return `<g class="r" style="animation-delay:${(.32 + i * .12).toFixed(2)}s"><circle cx="462" cy="${y - 4}" r="4" fill="${[COLORS.blue, COLORS.red, "#c29500"][i]}"/><text x="478" y="${y}" font-family="'Geist Mono',monospace" font-size="11" letter-spacing=".7" fill="${COLORS.muted}">${esc(label)}</text><text x="462" y="${y + 26}" font-family="Geist,sans-serif" font-size="17" font-weight="600" fill="${COLORS.ink}">${esc(heading)}</text></g>${i < 2 ? `<line x1="462" y1="${y + 39}" x2="840" y2="${y + 39}" stroke="${COLORS.rule}"/>` : ""}`;
   }).join("");
   const body = `
 <rect width="880" height="252" rx="14" fill="${COLORS.paper}"/>
-<text class="f" x="40" y="43" font-family="'Geist Mono',monospace" font-size="12" letter-spacing="1" fill="url(#opsShimmer)" style="animation-delay:.08s">MYHOMESALON · PRODUCT WORK</text>
+<text class="f" x="40" y="43" font-family="'Geist Mono',monospace" font-size="12" letter-spacing="1" fill="${COLORS.muted}" style="animation-delay:.08s">MYHOMESALON · PRODUCT WORK</text>
 <text class="r" x="40" y="108" font-family="'Instrument Serif',serif" font-size="34" fill="url(#opsShimmer)" style="animation-delay:.18s">Where product</text>
 <text class="r" x="40" y="145" font-family="'Instrument Serif',serif" font-style="italic" font-size="34" fill="url(#opsShimmer)" style="animation-delay:.3s">meets operations.</text>
 <text class="r" x="40" y="184" font-family="Geist,sans-serif" font-size="16" fill="${COLORS.softInk}" style="animation-delay:.42s">I build the portal and automate the work</text>
@@ -318,12 +407,13 @@ function renderHighlight({ name, label, titleLines, copyLines, bg, textColor, hi
   const width = WIDTH / 3;
   const cardWidth = width - 8;
   const left = 4 * index;
-  const defs = `${sweep(`${name}Bg`, bg, highlight, `${1 + index * 1.2}s`)}${shimmer(`${name}Text`, textColor, highlight, `${1.3 + index * 1.2}s`)}`;
-  const title = titleLines.map((line, i) => `<text class="f" x="24" y="${92 + i * 36}" font-family="'Instrument Serif',serif" font-size="${titleLines.length > 1 ? 32 : 44}" font-style="${titleLines.length > 1 || name === "build" ? "italic" : "normal"}" fill="url(#${name}Text)" style="animation-delay:${(1.3 + index * .24 + i * .1).toFixed(2)}s">${esc(line)}</text>`).join("");
+  const defs = `<clipPath id="${name}Clip"><rect x="${left}" y="0" width="${cardWidth}" height="210" rx="14"/></clipPath>${softSheen(`${name}Sheen`)}${shimmer(`${name}Text`, textColor, highlight)}`;
+  const title = titleLines.map((line, i) => `<text class="r" x="24" y="${92 + i * 36}" font-family="'Instrument Serif',serif" font-size="${titleLines.length > 1 ? 32 : 44}" font-style="${titleLines.length > 1 || name === "build" ? "italic" : "normal"}" fill="url(#${name}Text)" style="animation-delay:${(.62 + i * .1).toFixed(2)}s">${esc(line)}</text>`).join("");
   const copy = copyLines.map((line, i) => `<text class="f" x="24" y="${titleLines.length > 1 ? 157 + i * 20 : 137 + i * 20}" font-family="Geist,sans-serif" font-size="14" fill="${textColor}" style="animation-delay:${(1.55 + index * .24 + i * .07).toFixed(2)}s">${esc(line)}</text>`).join("");
   const body = `
-<rect class="p" x="${left}" y="0" width="${cardWidth}" height="210" rx="14" fill="url(#${name}Bg)" style="animation-delay:${(.22 + index * .14).toFixed(2)}s"/>
-<text class="f" x="${left + 24}" y="40" font-family="'Geist Mono',monospace" font-size="12" letter-spacing="1" fill="url(#${name}Text)" style="animation-delay:${(.42 + index * .14).toFixed(2)}s">${esc(label)}</text>
+<rect class="p" x="${left}" y="0" width="${cardWidth}" height="210" rx="14" fill="${bg}" style="animation-delay:${(.22 + index * .14).toFixed(2)}s"/>
+<g clip-path="url(#${name}Clip)"><rect class="sh" x="${left}" y="-20" width="90" height="250" fill="url(#${name}Sheen)" style="animation-delay:${(1.1 + index * .55).toFixed(2)}s"/></g>
+<text class="f" x="${left + 24}" y="40" font-family="'Geist Mono',monospace" font-size="12" letter-spacing="1" fill="${textColor}" style="animation-delay:${(.42 + index * .14).toFixed(2)}s">${esc(label)}</text>
 <path d="M${left + cardWidth - 39} 33h12m-5-5 5 5-5 5" fill="none" stroke="${textColor}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
 <g transform="translate(${left} 0)">${title}${copy}</g>`;
   return svgDoc({ width, height: 210, fonts: ["serif", "serifItalic", "sans", "mono"], defs, body, title: label, description: [...titleLines, ...copyLines].join(". ") });
@@ -336,8 +426,8 @@ function renderHighlights() {
 }
 
 function renderSectionTitle() {
-  const defs = shimmer("titleShimmer", "#e6edf3", "#6f8aff", ".7s");
-  const body = `<text class="r" x="42" y="46" font-family="'Instrument Serif',serif" font-size="34" fill="url(#titleShimmer)" style="animation-delay:.12s">What I’m <tspan font-style="italic">building</tspan></text><text class="f" x="840" y="40" text-anchor="end" font-family="'Geist Mono',monospace" font-size="11" letter-spacing="1" fill="#8f929b" style="animation-delay:.22s">SELECTED WORK</text>`;
+  const defs = shimmer("titleShimmer", "#e6edf3", "#6f8aff", "1.6s");
+  const body = `<text class="r" x="0" y="46" font-family="'Instrument Serif',serif" font-size="34" fill="url(#titleShimmer)" style="animation-delay:.12s">What I’m <tspan font-style="italic">building</tspan></text><text class="f" x="840" y="40" text-anchor="end" font-family="'Geist Mono',monospace" font-size="11" letter-spacing="1" fill="#8f929b" style="animation-delay:.22s">SELECTED WORK</text>`;
   save("title-building-dark.svg", svgDoc({ height: 64, bottom: 0, fonts: ["serif", "serifItalic", "mono"], defs, body, title: "What I’m building", description: "Selected work by Veer Rathod." }));
 }
 
@@ -345,7 +435,7 @@ function renderProject({ name, title, descriptionLines, meta, color, href, index
   const imageWidth = WIDTH / 3;
   const cardWidth = imageWidth - 8;
   const left = 4 * index;
-  const defs = shimmer(`${name}Title`, COLORS.ink, color, `${4.2 + index * .15}s`);
+  const defs = shimmer(`${name}Title`, COLORS.ink, color);
   const description = descriptionLines.map((line, i) => `<text x="${left + 24}" y="${74 + i * 20}" font-family="Geist,sans-serif" font-size="14" fill="${COLORS.softInk}">${esc(line)}</text>`).join("");
   const body = `
 <g class="p" style="animation-delay:${(3.15 + index * .13).toFixed(2)}s"><rect x="${left}" y="0" width="${cardWidth}" height="176" rx="14" fill="${COLORS.paper}"/>
@@ -369,15 +459,15 @@ function renderProjects() {
 }
 
 function readmeMarkup(date, projects) {
-  const daily = `?v=${date}-profile-v6`;
+  const daily = `?v=${date}-profile-v7`;
   return `<div align="center">
-<img src="./assets/hero.svg?v=profile-v6" width="100%" alt="Veer Rathod — computer science student and product builder" /><br>
+<a href="https://github.com/${USERNAME}/veer-portfolio"><img src="./assets/hero.svg?v=profile-v7" width="100%" alt="Veer Rathod — computer science student and product builder" /></a><br>
 <a href="https://github.com/${USERNAME}"><img src="./assets/heatmap.svg${daily}" width="100%" alt="Veer’s daily GitHub contributions" /></a><br>
-<img src="./assets/activity.svg${daily}" width="100%" alt="GitHub contribution totals across all repositories, with MyHomeSalon marked as Veer’s current focus" /><br>
-<a href="https://app.myhomesalon.in/"><img src="./assets/myhomesalon.svg?v=profile-v6" width="100%" alt="Where product meets operations: the MyHomeSalon portal, n8n WhatsApp workflows, and Plivo call masking" /></a><br>
-<a href="https://app.myhomesalon.in/"><img src="./assets/build.svg?v=profile-v6" width="33.333%" alt="Build: MyHomeSalon management portal and automations" /></a><a href="https://github.com/veerrathod-hue/Innov8her-hims"><img src="./assets/brand.svg?v=profile-v6" width="33.333%" alt="Team win: SIH internal hackathon with InternYojna" /></a><a href="https://github.com/veerrathod-hue"><img src="./assets/learn.svg?v=profile-v6" width="33.333%" alt="Community: ACM council representative" /></a><br>
-<img src="./assets/title-building-dark.svg?v=profile-v6" width="100%" alt="What I’m building" /><br>
-${projects.map((project, index) => `<a href="${project.href}"><img src="./assets/${["repo-myhomesalon.svg", "repo-internyojna.svg", "repo-dsa-journey.svg"][index]}?v=profile-v6" width="33.333%" alt="${esc(["MyHomeSalon", "InternYojna", "DSA Journey"][index])}" /></a>`).join("")}
+<a href="https://github.com/${USERNAME}?tab=overview"><img src="./assets/activity.svg${daily}" width="100%" alt="GitHub contribution totals across all repositories, with MyHomeSalon marked as Veer’s current focus" /></a><br>
+<a href="https://app.myhomesalon.in/"><img src="./assets/myhomesalon.svg?v=profile-v7" width="100%" alt="Where product meets operations: the MyHomeSalon portal, n8n WhatsApp workflows, and Plivo call masking" /></a><br>
+<a href="https://app.myhomesalon.in/"><img src="./assets/build.svg?v=profile-v7" width="33.333%" alt="Build: MyHomeSalon management portal and automations" /></a><a href="https://github.com/veerrathod-hue/Innov8her-hims"><img src="./assets/brand.svg?v=profile-v7" width="33.333%" alt="Team win: SIH internal hackathon with InternYojna" /></a><a href="https://in.linkedin.com/company/kjsce-acm-student-chapter"><img src="./assets/learn.svg?v=profile-v7" width="33.333%" alt="Community: ACM council representative" /></a><br>
+<img src="./assets/title-building-dark.svg?v=profile-v7" width="100%" alt="What I’m building" /><br>
+${projects.map((project, index) => `<a href="${project.href}"><img src="./assets/${["repo-myhomesalon.svg", "repo-internyojna.svg", "repo-dsa-journey.svg"][index]}?v=profile-v7" width="33.333%" alt="${esc(["MyHomeSalon", "InternYojna", "DSA Journey"][index])}" /></a>`).join("")}
 <br>
 <a href="https://github.com/veerrathod-hue/veer-portfolio">portfolio</a> &nbsp;/&nbsp; <a href="https://github.com/veerrathod-hue/Innov8her-hims">InternYojna</a> &nbsp;/&nbsp; <a href="https://github.com/veerrathod-hue/dsa-journey">DSA Journey</a>
 </div>
