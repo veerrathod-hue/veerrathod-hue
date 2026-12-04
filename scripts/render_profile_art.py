@@ -105,7 +105,7 @@ def update_readme() -> None:
     start, end = "<!-- contribution-chart:start -->", "<!-- contribution-chart:end -->"
     pattern = re.compile(re.escape(start) + r".*?" + re.escape(end), re.DOTALL)
     replacement = f'''{start}
-<p align="center"><a href="https://github.com/{USERNAME}"><img src="./assets/heatmap.svg" width="100%" alt="{USERNAME}'s animated GitHub contribution calendar" /></a></p>
+<p align="center"><a href="https://github.com/{USERNAME}"><img src="./assets/heatmap.svg?v={date.today().isoformat()}" width="100%" alt="{USERNAME}'s animated GitHub contribution calendar" /></a></p>
 {end}'''
     updated, count = pattern.subn(replacement, content, count=1)
     if count != 1:
